@@ -888,3 +888,26 @@ steps:
 		t.Fatalf("output = %#v, want [%s]", res.Output, want)
 	}
 }
+
+// TestRunReply_InputGateCarriesTheDefault pins the engine-wire projection of an input gate:
+// upstream lobster's `defaults` object reaches #WorkflowInputRequest's `default` map, each value
+// rendered as a string, beside the step, prompt and schema a resume needs.
+func TestRunReply_InputGateCarriesTheDefault(t *testing.T) {
+	res := &runResult{Status: "needs_input", RequiresInput: &inputRequest{
+		LobsterInputRequest: params.LobsterInputRequest{
+			Type:           "input_request",
+			Prompt:         "name?",
+			ResponseSchema: map[string]any{"type": "object"},
+			Defaults:       map[string]any{"name": "ada", "n": 2},
+			ResumeToken:    "tok",
+		},
+		StepID: "ask",
+	}}
+	got := runReply(res).RequiresInput
+	if got.Step != "ask" || got.Prompt != "name?" {
+		t.Fatalf("step/prompt = %q/%q, want ask/name?", got.Step, got.Prompt)
+	}
+	if got.Default["name"] != "ada" || got.Default["n"] != "2" || len(got.Default) != 2 {
+		t.Fatalf("Default = %#v, want {name: ada, n: 2}", got.Default)
+	}
+}
