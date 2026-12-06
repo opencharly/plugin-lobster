@@ -5,7 +5,7 @@
 # gofmt, the configured golangci-lint set, go vet, and the unit tests (which
 # exercise the lobster executor semantics, the approval/input resume round-trip,
 # the lowered-pair consumption, and the systemd-timer emission). The golangci-lint
-# set runs in the `lint` job, the org's ONE reusable workflow (opencharly/.github#384),
+# set runs in the `lint` job, the org's ONE reusable workflow,
 # called with this module as its directory.
 name: ci
 
