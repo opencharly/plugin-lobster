@@ -9,9 +9,8 @@ import (
 )
 
 // TestParamsYamlTagsMatchTheJsonKeys proves the projection's yaml tags track the wire
-// keys: an upstream camelCase key populates the field its json tag names. Before the
-// schemaretag pass the struct answers only its lowercased Go field name, so this test
-// fails — which is the coverage the regenerated projection earns.
+// keys: an upstream camelCase key populates the field its json tag names. Without the
+// yaml tags the struct answers only its lowercased Go field name, so this test fails.
 func TestParamsYamlTagsMatchTheJsonKeys(t *testing.T) {
 	var obj params.LobsterApprovalObject
 	if err := yaml.Unmarshal([]byte("initiatedBy: alice\nrequiredApprover: bob\n"), &obj); err != nil {
