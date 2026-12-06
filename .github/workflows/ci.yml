@@ -4,7 +4,9 @@
 # rulebook's "tests that can fail" (R7) requires a gate that actually runs them:
 # gofmt, the configured golangci-lint set, go vet, and the unit tests (which
 # exercise the lobster executor semantics, the approval/input resume round-trip,
-# the lowered-pair consumption, and the systemd-timer emission).
+# the lowered-pair consumption, and the systemd-timer emission). The golangci-lint
+# set runs in the `lint` job, the org's ONE reusable workflow (opencharly/.github#384),
+# called with this module as its directory.
 name: ci
 
 on:
@@ -21,6 +23,11 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    uses: opencharly/.github/.github/workflows/lint.yml@main
+    with:
+      working-directory: candy/plugin-lobster
+
   go:
     runs-on: ubuntu-latest
     steps:
@@ -34,12 +41,6 @@ jobs:
       - name: gofmt
         working-directory: candy/plugin-lobster
         run: test -z "$(gofmt -l .)"
-
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v7
-        with:
-          version: v2.13.2
-          working-directory: candy/plugin-lobster
 
       - name: go vet
         working-directory: candy/plugin-lobster
