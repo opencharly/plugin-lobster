@@ -50,10 +50,7 @@ jobs:
         working-directory: candy/plugin-lobster
         run: go test ./...
 
-      # The committed params are the artifact of the schema. The canonical gate is
-      # `charly candy params plugin-lobster --check` (spec/schemaparams.Generate,
-      # including the schemaretag pass). The former `cue exp gengotypes` step is gone:
-      # the CLI emits json tags only, so it cannot reproduce a canonical file and
-      # passed a projection the canonical pipeline would not produce. Adopting the
-      # in-process assertion (spec/testkit.AssertParamsCurrent) is tracked by
-      # opencharly/opencharly#1601, blocked until this module can move to one spec/sdk generation.
+      # The committed params are the artifact of the schema: params/cue_types_gen.go is
+      # produced by the canonical schema->params pipeline (spec/schemaparams.Generate),
+      # and the module's tests cover the projection's decode path
+      # (params_yaml_tags_test.go).
