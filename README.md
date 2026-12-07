@@ -20,7 +20,7 @@ grammar**, so a workflow can use any charly plugin of any provider class.
 ```
 charly.yml  kind:pipeline            lobster syntax + charly plan: steps
       │  front-end (plugin-pipeline) resolves + validates
-      ▼  sdk/workflowkit.Lower  ──►  .opencharly/pipelines/<name>/
+      ▼  plugin-pipeline workflowkit.Lower  ──►  .opencharly/pipelines/<name>/
       │                                 workflow.lobster   (the flow)
       │                                 charly.yml         (entities/triggers/config)
       ▼  InvokeProvider("workflow", "lobster", workflow-run)

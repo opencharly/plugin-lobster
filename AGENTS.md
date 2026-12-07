@@ -30,7 +30,7 @@ Canonical files:
 ## The contract this plugin implements
 
 The authored form is `kind:pipeline` (`spec.Pipeline`, schema/pipeline.cue). The
-front-end resolves and validates it, lowers it with `sdk/workflowkit.Lower` to the
+front-end resolves and validates it, lowers it with `plugin-pipeline`'s `workflowkit.Lower` to the
 `(workflow.lobster, charly.yml)` pair in the run's gen dir, and dispatches
 `workflow-run` with a `spec.WorkflowRunRequest{pipeline, args, mode, dry_run, gen_dir}`
 in `params_json`. **This plugin decodes that request and consumes the lowered pair** —
