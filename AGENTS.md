@@ -51,13 +51,14 @@ Nothing here special-cases a word.
   change runs the full assembled `disposable: true` bed.
 - The merge gate is the **org-wide** `charly/pr-validator` (required check
   `validate / validate`); its PASS arms native auto-merge (squash), and
-  `tag-on-merge` writes `CHANGELOG/<CalVer>.md`.
+  `tag-on-merge` tags the merge commit with its CalVer.
 
 ## Landing
 
 - PR-only. Every change lands through a pull request; direct pushes to `main` are
   blocked. No force-push, no `--no-verify`.
-- History lives in `CHANGELOG/`; the PR body IS the changelog.
+- History is `git log`: one squash commit per PR, whose message is the PR title and
+  body, at its CalVer tag.
 - The authoritative rulebook is the umbrella `AGENTS.md` in
   `opencharly/opencharly` and `charly/AGENTS.md` in the charly repo. Do not restate
   its rules here.
