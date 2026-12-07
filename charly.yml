@@ -129,11 +129,10 @@
 #     while the engine's typed input is `responseSchema` (candy/plugin-lobster/schema/
 #     lobster.cue `#LobsterInput`; params/cue_types_gen.go: `json:"responseSchema"`), and
 #     the engine treats a step as a gate ONLY when that field is set (lobster.go:158-160
-#     `isTypedInputStep` ⇔ `ResponseSchema != nil`). The lowering used to pass the
-#     authoring spelling through untouched, so the schema was silently dropped on the way
-#     in and an input gate was unreachable through the authored grammar. The sdk leg fixes
-#     exactly this: `mapLobsterInputKey` (sdk/workflowkit/lower.go) renames the key at the
-#     generated file's `input` object. The step below is therefore AUTHORED, and its own
+#     `isTypedInputStep` ⇔ `ResponseSchema != nil`). `mapLobsterInputKey`
+#     (plugin-pipeline's `workflowkit/lower.go`) renames the authored key at the generated
+#     file's `input` object, so the schema survives the lowering and the step below is a
+#     real gate. The step is AUTHORED, and its own
 #     assertion greps the lowered file for `responseSchema:` — the artifact that proves the
 #     translation ran.
 #   * `schedule-approval-pending` is OMITTED. `schedule list` projects only the unit
@@ -761,7 +760,7 @@ check-lobster-local:
                   # (candy/plugin-lobster/lobster.go:158-160 isTypedInputStep ⇔ ResponseSchema != nil),
                   # so a dropped key makes this step walk straight through and no gate exists at all.
                   # The LOWERED file is the observable artifact; the translation is
-                  # sdk/workflowkit/lower.go mapLobsterInputKey, and the gen dir is
+                  # plugin-pipeline's workflowkit/lower.go `mapLobsterInputKey`, and the gen dir is
                   # plugin-pipeline cli.go:72 `projectDir()/.opencharly/pipelines/<name>`.
                   grep -q 'responseSchema:' "$d/.opencharly/pipelines/ask/workflow.lobster" || rc=1
                   # source: engine.go:732/735 'Workflow resume requires --response-json for input requests'

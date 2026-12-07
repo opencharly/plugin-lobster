@@ -5,7 +5,7 @@
 //   - workflow:lobster — the ENGINE. It is handed the LOWERED pair
 //     (`<gen_dir>/workflow.lobster` + `<gen_dir>/charly.yml`) by the front-end
 //     (`plugin-pipeline`, which resolved and validated the authored `kind:pipeline`
-//     entity and lowered it with `sdk/workflowkit.Lower`), and it executes it.
+//     entity and lowered it with `plugin-pipeline`'s `workflowkit.Lower`), and it executes it.
 //   - command:lobster — the `charly lobster import|export|doctor` CLI.
 //
 // Four ops, dispatched on `req.GetOp()`, each decoding the matching
