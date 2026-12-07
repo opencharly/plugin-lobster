@@ -12,7 +12,7 @@ package pluginlobster
 //
 // ── A NOTE ON THE ENGINE-WIRE PROJECTION ────────────────────────────────────
 // `#WorkflowRunReply.requires_approval` is `#WorkflowApproval{message, timeout_ms}` and
-// `requires_input` is `#WorkflowInputRequest{step, prompt, response_schema, defaults}`.
+// `requires_input` is `#WorkflowInputRequest{step, prompt, response_schema, default}`.
 // The engine's own envelope is richer (lobster's `items`/`preview`/`approvalId` +
 // the approver-identity policy), and those fields have NO home in the pinned engine wire.
 // They
@@ -233,7 +233,7 @@ func runReply(result *runResult) *spec.WorkflowRunReply {
 			Step:           i.StepID,
 			Prompt:         i.Prompt,
 			ResponseSchema: schemaMap(i.ResponseSchema),
-			Defaults:       defaultsAsStrings(i.Defaults),
+			Default:        defaultsAsStrings(i.Defaults),
 		}
 	}
 	return reply
@@ -270,7 +270,8 @@ func approvalTimeoutMs() int64 {
 	return n
 }
 
-// defaultsAsStrings projects the gate's defaults onto the reply's `map[string]string`.
+// defaultsAsStrings projects the gate's upstream `defaults` (lobster's own input field, a foreign
+// spelling D-DEF-1 leaves as it is) onto the reply's `default` map[string]string.
 func defaultsAsStrings(v any) map[string]string {
 	obj, ok := v.(map[string]any)
 	if !ok {

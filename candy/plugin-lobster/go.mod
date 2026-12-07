@@ -4,8 +4,8 @@ go 1.26.8
 
 require (
 	cuelang.org/go v0.16.1
-	github.com/opencharly/sdk v0.2026320.1345
-	github.com/opencharly/spec v0.2026320.1252
+	github.com/opencharly/sdk v0.2026337.1320
+	github.com/opencharly/spec v0.2026337.1301
 	github.com/robfig/cron/v3 v3.0.1
 	golang.org/x/term v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
