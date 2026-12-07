@@ -13,10 +13,9 @@
 # ── THE AUTHORED GRAMMAR: STAGE (D-FLOW-1) ───────────────────────────────────
 # Both beds author their `kind: pipeline` fixtures in the STAGE grammar — a `stage:` map,
 # each stage one arm (step / pipeline / deployment / candy / ask), ordered by the `after:`
-# graph (spec/schema/stage.cue; plugin-pipeline `workflowkit`). The retired authored
-# lobster-step grammar (`steps:` with `run:`/`when:`/`parallel:`/`for_each:`/`lanes:`/
-# `input:`) is GONE: the lobster IR (`steps:`/`parallel`/`lanes`) is what the LOWERING
-# EMITS, never what is authored. Every fixture runs `charly pipeline run <name>`, which
+# graph (spec/schema/stage.cue; plugin-pipeline `workflowkit`). The lobster IR (`steps:`/
+# `parallel`/`lanes`) is what the LOWERING EMITS, never what is authored. Every fixture
+# runs `charly pipeline run <name>`, which
 # resolves + validates + lowers and dispatches `workflow-run` to the `workflow:lobster`
 # provider.
 #
@@ -27,9 +26,8 @@
 # `status=` reply), never the engine's error text (the front-end answers a step error with
 # a NIL Go error so the CLI still exits 0 — the run's own artifacts are the observable).
 #
-# ── MEASURED STATE (2026-12-07) ──────────────────────────────────────────────
-# Both beds are GREEN on this tree against a current plugin-pipeline (built from its
-# origin/main):
+# ── MEASURED STATE ───────────────────────────────────────────────────────────
+# Both beds are GREEN on this tree against a current plugin-pipeline:
 #   check-lobster-local           — 7 steps: 7 passed, 0 failed, 0 skipped, ok: true
 #   check-lobster-schedule-local  — 6 steps: 6 passed, 0 failed, 0 skipped, ok: true
 # `charly box validate` at this repo root PASSES. The run directories, timings and
@@ -37,17 +35,10 @@
 # artifact that CAN name a commit; this file states only what is invariant under a
 # comment-only edit of itself.
 #
-# ── WHAT THE BEDS NO LONGER AUTHOR, AND WHY ──────────────────────────────────
-# The stage cutover retired several authored features. Their steps are removed as a hard
-# cutover (not kept as skips), and the two features a stage CAN name but the current
-# lowering does NOT reach are BROKEN and reported rather than silently dropped. The full
-# per-step record sits at the end of check-lobster-local's plan ("STEPS THAT WERE HERE,
-# AND WHY THEY ARE NOT"). Present open items, both visible in this tree:
-#   * plugin-pipeline `workflowkit/lower.go` `armPipeline` lowers a composition stage to
-#     the engine's `pipeline:` (STDLIB) field instead of `workflow:`, so a sub-pipeline
-#     stage runs `Unknown command: <ref>` and never runs its child.
-#   * plugin-lobster `cli.go` `cliImport` carries the retired `steps:` shape through, so an
-#     imported `.lobster` entity fails `#Pipeline` (`stage!` required) and cannot round-trip.
+# ── WHAT EACH BED WITNESSES, AND WHAT IT DOES NOT ────────────────────────────
+# The authored surface is the stage grammar; the per-step record of what this tree does
+# NOT run, and where each capability lives, sits at the end of check-lobster-local's plan
+# ("WHAT THIS BED DOES NOT WITNESS, AND WHERE EACH CAPABILITY LIVES").
 #
 
 discover:
@@ -458,52 +449,38 @@ check-lobster-local:
                   rm -rf "$d"
                   cd /; exit $rc
                 in_container: false
-            # ── STEPS THAT WERE HERE, AND WHY THEY ARE NOT ──────────────────────────
-            # The stage cutover (plugin-pipeline#66/P26) retired the authored lobster-step
-            # grammar; DESIGN D-FLOW-1 now offers exactly five stage arms (step / pipeline /
-            # deployment / candy / ask). These steps tested authored features the current
-            # front-end no longer has, so they cannot be re-expressed and are removed, NOT
-            # skipped — and what is NOT witnessed here is stated plainly:
+            # ── WHAT THIS BED DOES NOT WITNESS, AND WHERE EACH CAPABILITY LIVES ─────
+            # The authored surface is the stage grammar (D-FLOW-1): exactly five arms (step /
+            # pipeline / deployment / candy / ask). Each entry states a property this bed does
+            # not witness, as the contract and the front-end define it:
             #
-            #   * lobster-refs-when's `when:` guard — the stage `when:` is a MATCHER PER
-            #     PARAMETER (D-FLOW-1) and the lowering REFUSES it ("when: has no engine
-            #     projection — the engine's `when:` is an expression over step results").
-            #     The cross-stage-refs half survives as `lobster-refs`.
-            #   * lobster-retry-onerror's `on_error: skip_rest` — the contract's #StageAlt
-            #     admits only `fail` | `continue`; `skip_rest` is schema-rejected.
-            #   * lobster-args-env's `${arg}` template — the engine templates only its own
-            #     step fields (a `run:`/approval prompt), not a plan command inside a
-            #     `charly task`; the injected `LOBSTER_ARG_*` env is the reachable arm and it
-            #     is what `lobster-args-env` asserts.
-            #   * lobster-parallel — `parallel:` is not a stage arm (it is engine IR only).
-            #   * lobster-for-each — `for_each:` is not a stage arm; DESIGN's fan-out is
-            #     `lane:` over a parameter, which `lobster-lanes` exercises (no index_var:
-            #     the lane binds only LANE_ITEM, and its results are in item order).
-            #   * lobster-pipeline-stdlib — the `pipeline:` stage arm is an #EntityRef naming
-            #     ANOTHER PIPELINE (D-FLOW-1), not a stdlib `exec|where|sort|pick` expression
-            #     (the engine's `pipeline:` word is stdlib IR only, and #EntityRef rejects the
-            #     expression's spaces/pipes).
-            #   * lobster-input-resume — the JSON-Schema input gate is RETIRED (D-FLOW-3's ask
-            #     settles on granted/refused/cancelled; opencharly/plugin-pipeline#68). The
-            #     approval half is witnessed by `lobster-approval-resume`.
+            #   * a `when:` guard is a MATCHER PER PARAMETER (D-FLOW-1), not an expression
+            #     over step results; the lowering refuses the expression form ("when: has no
+            #     engine projection"). Cross-stage refs are what `lobster-refs` asserts.
+            #   * `on_error` admits `fail` | `continue` (#StageAlt); there is no `skip_rest`.
+            #   * a `${arg}` template reaches an engine step field, not a plan command run
+            #     inside a `charly task`; the injected `LOBSTER_ARG_*` env is the reachable
+            #     arm, and it is what `lobster-args-env` asserts.
+            #   * `parallel:` is engine IR, not a stage arm.
+            #   * fan-out is `lane:` over a parameter; there is no `for_each:`, no index
+            #     variable and no configurable item name — `lobster-lanes` exercises the lane
+            #     and reads its results in item order.
+            #   * the `pipeline:` stage arm is an #EntityRef naming ANOTHER PIPELINE, not a
+            #     stdlib `exec|where|sort|pick` expression (the engine's `pipeline:` word is
+            #     stdlib IR; #EntityRef rejects an expression's spaces and pipes).
+            #   * an `ask:` settles on granted/refused/cancelled; there is no JSON-Schema
+            #     input gate to assert. `lobster-approval-resume` witnesses the ask.
             #
-            # TWO features a stage CAN name but the current lowering does NOT reach are
-            # BROKEN, not retired, and are reported rather than silently dropped:
+            # Two stage-nameable capabilities do not run in this tree, each recorded as an
+            # open item in its owning repository:
             #
-            #   * lobster-composition — the stage `pipeline:` arm (D-FLOW-1 "runs another
-            #     pipeline") lowers to the engine's `pipeline:` field, which is the STDLIB
-            #     arm (`runPipelineStep`); the engine's sub-workflow arm is `workflow:`. So a
-            #     composition stage runs `Unknown command: <ref>` and NEVER runs the child.
-            #     Fix belongs to plugin-pipeline's `workflowkit.lower.go` armPipeline.
-            #   * lobster-import-export — `charly lobster import` still emits the retired
-            #     `steps:` shape (plugin-lobster cli.go cliImport carries `steps:` through
-            #     unchanged), so the imported entity fails `#Pipeline` (stage! required). The
-            #     round trip cannot produce a loadable `kind:pipeline` until cliImport is
-            #     migrated. `lobster-export-unknown-is-named-error` still passes and stays.
-            #
-            # The upstream-parity step this bed used to end with is also gone (it could not
-            # fail: `exit_status: 3` laundered a permanent skip into a pass). See plugin-lobster
-            # #7/#18. Restoring any of the above needs the front-end capability first.
+            #   * a composition stage lowers to the engine's `pipeline:` (STDLIB) field rather
+            #     than `workflow:`, so it answers `Unknown command: <ref>` and its child never
+            #     runs (plugin-pipeline `workflowkit/lower.go` armPipeline);
+            #   * `charly lobster import` emits a pipeline carrying `steps:`, which #Pipeline
+            #     refuses, so an imported `.lobster` entity does not load (plugin-lobster
+            #     `cli.go` cliImport). `lobster-export-unknown-is-named-error` asserts the
+            #     export refusal and holds.
 
 # check-lobster-schedule-app — a SEPARATE template for the scheduler bed, so a
 # user-manager failure can never mask an engine result.
