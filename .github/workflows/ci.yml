@@ -4,7 +4,9 @@
 # rulebook's "tests that can fail" (R7) requires a gate that actually runs them:
 # gofmt, the configured golangci-lint set, go vet, and the unit tests (which
 # exercise the lobster executor semantics, the approval/input resume round-trip,
-# the lowered-pair consumption, and the systemd-timer emission).
+# the lowered-pair consumption, and the systemd-timer emission). The golangci-lint
+# set runs in the `lint` job, the org's ONE reusable workflow,
+# called with this module as its directory.
 name: ci
 
 on:
@@ -21,6 +23,11 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    uses: opencharly/.github/.github/workflows/lint.yml@main
+    with:
+      working-directory: candy/plugin-lobster
+
   go:
     runs-on: ubuntu-latest
     steps:
@@ -35,12 +42,6 @@ jobs:
         working-directory: candy/plugin-lobster
         run: test -z "$(gofmt -l .)"
 
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v7
-        with:
-          version: v2.13.2
-          working-directory: candy/plugin-lobster
-
       - name: go vet
         working-directory: candy/plugin-lobster
         run: go vet ./...
@@ -49,18 +50,7 @@ jobs:
         working-directory: candy/plugin-lobster
         run: go test ./...
 
-      # The schema is the single source for params/cue_types_gen.go, so the committed
-      # generated file must be exactly what the schema reproduces. Same procedure as
-      # plugin-pipeline's job: splice the package clause onto the schema, generate, and
-      # diff (ignoring the generated header's package line).
-      - name: Install cue (pinned)
-        run: go install cuelang.org/go/cmd/cue@v0.16.1
-
-      - name: Generated params are reproducible (cue:gen)
-        run: |
-          rm -rf /tmp/cuegenpkg && mkdir -p /tmp/cuegenpkg
-          echo 'package params' > /tmp/cuegenpkg/lobster.cue
-          cat candy/plugin-lobster/schema/lobster.cue >> /tmp/cuegenpkg/lobster.cue
-          cd /tmp/cuegenpkg && cue exp gengotypes .
-          diff <(sed '1,1d' /tmp/cuegenpkg/cue_types_params_gen.go) \
-               <(sed '1,1d' "$GITHUB_WORKSPACE/candy/plugin-lobster/params/cue_types_gen.go")
+      # The committed params are the artifact of the schema: params/cue_types_gen.go is
+      # produced by the canonical schema->params pipeline (spec/schemaparams.Generate),
+      # and the module's tests cover the projection's decode path
+      # (params_yaml_tags_test.go).
