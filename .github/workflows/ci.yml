@@ -1,12 +1,9 @@
 # The Go gates for this plugin's own module.
 #
-# plugin-lobster ships a real Go module (go.mod + the engine package), so the
-# rulebook's "tests that can fail" (R7) requires a gate that actually runs them:
-# gofmt, the configured golangci-lint set, go vet, and the unit tests (which
-# exercise the lobster executor semantics, the approval/input resume round-trip,
-# the lowered-pair consumption, and the systemd-timer emission). The golangci-lint
-# set runs in the `lint` job, the org's ONE reusable workflow,
-# called with this module as its directory.
+# The `go` job is opencharly/.github's reusable `plugin-go.yml` (gofmt, vet, build and uncached
+# tests, among them the executor semantics, the approval/input resume round-trip, the
+# lowered-pair consumption, the systemd-timer emission and the decode path of the committed
+# params); the `lint` job is its reusable golangci-lint workflow. Both run on the org fleet.
 name: ci
 
 on:
@@ -29,28 +26,6 @@ jobs:
       working-directory: candy/plugin-lobster
 
   go:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: candy/plugin-lobster/go.mod
-          cache-dependency-path: candy/plugin-lobster/go.sum
-
-      - name: gofmt
-        working-directory: candy/plugin-lobster
-        run: test -z "$(gofmt -l .)"
-
-      - name: go vet
-        working-directory: candy/plugin-lobster
-        run: go vet ./...
-
-      - name: go test
-        working-directory: candy/plugin-lobster
-        run: go test ./...
-
-      # The committed params are the artifact of the schema: params/cue_types_gen.go is
-      # produced by the canonical schema->params pipeline (spec/schemaparams.Generate),
-      # and the module's tests cover the projection's decode path
-      # (params_yaml_tags_test.go).
+    uses: opencharly/.github/.github/workflows/plugin-go.yml@v2026.345.0543
+    with:
+      working-directory: candy/plugin-lobster
