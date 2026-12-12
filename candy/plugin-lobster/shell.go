@@ -92,14 +92,20 @@ func (localShell) Run(ctx context.Context, command string, stdin *string, env ma
 		}
 		return out.String(), errb.String(), code, nil
 	case <-runCtx.Done():
-		// SIGKILL the group (negative pid), then reap. Upstream's timeout kill is SIGKILL.
-		_ = syscall.Kill(-pgid, syscall.SIGKILL)
-		_ = syscall.Kill(pgid, syscall.SIGKILL)
-		<-done
-		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
-			return out.String(), errb.String(), -1, fmt.Errorf("timed out after %s", timeout)
+		// SIGKILL the group (negative pid) and its leader, then reap. Upstream's timeout kill is
+		// SIGKILL. ESRCH means the target is already gone; any other kill error is reported.
+		killErr := errors.Join(killGone(-pgid), killGone(pgid))
+		// The reaped exit is the kill's own (an *exec.ExitError); any other Wait error is reported.
+		werr := <-done
+		var ee *exec.ExitError
+		if errors.As(werr, &ee) {
+			werr = nil
 		}
-		return out.String(), errb.String(), -1, runCtx.Err()
+		cause := runCtx.Err()
+		if errors.Is(cause, context.DeadlineExceeded) {
+			cause = fmt.Errorf("timed out after %s", timeout)
+		}
+		return out.String(), errb.String(), -1, errors.Join(cause, killErr, werr)
 	}
 }
 
@@ -159,4 +165,13 @@ func envList(env map[string]string) []string {
 		}
 	}
 	return out
+}
+
+// killGone sends SIGKILL to pid (a negative pid names its process group) and reports the
+// error, except ESRCH: a target that is already gone needs no kill.
+func killGone(pid int) error {
+	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		return fmt.Errorf("kill %d: %w", pid, err)
+	}
+	return nil
 }
